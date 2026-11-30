@@ -31,7 +31,9 @@ fi
 
 # Pick the bootloader: UEFI probe first, the existing configuration.nix
 # second, ask as a last resort.
-if [ -d /sys/firmware/efi ]; then
+if [ -n "${OJUNY_BOOTLOADER:-}" ]; then
+  bootloader="$OJUNY_BOOTLOADER"
+elif [ -d /sys/firmware/efi ]; then
   bootloader=efi
 elif [ -f /etc/nixos/configuration.nix ] &&
   grep -Eq 'boot\.loader\.systemd-boot\.enable[[:space:]]*=[[:space:]]*true' /etc/nixos/configuration.nix; then
@@ -63,9 +65,9 @@ if [ "$bootloader" = efi ]; then
     fi
   fi
 else
-  disk=""
+  disk="${OJUNY_BOOT_DEVICE:-}"
   root_source="$(findmnt -no SOURCE / 2>/dev/null || true)"
-  if [ -n "$root_source" ]; then
+  if [ -z "$disk" ] && [ -n "$root_source" ]; then
     parent="$(lsblk -no PKNAME "$root_source" 2>/dev/null | head -n1 || true)"
     if [ -n "$parent" ]; then disk="/dev/$parent"; else disk="$root_source"; fi
   fi

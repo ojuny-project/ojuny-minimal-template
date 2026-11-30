@@ -20,7 +20,7 @@
       perSystem =
         { pkgs, ... }:
         let
-          generate-hw = pkgs.writeShellApplication {
+          generateHw = pkgs.writeShellApplication {
             name = "generate-hw";
             runtimeInputs = [
               pkgs.python3
@@ -33,6 +33,33 @@
               pkgs.sudo
             ];
             text = builtins.readFile ./scripts/generate-hw.sh;
+          };
+
+          prepareRepo = pkgs.writeShellApplication {
+            name = "prepare-repo";
+            runtimeInputs = [ pkgs.python3 ];
+            text = ''
+              export PYTHONPATH=${./scripts}''${PYTHONPATH:+:$PYTHONPATH}
+              exec python3 ${./scripts/prepare-repo.py} "$@"
+            '';
+          };
+
+          regenerateHardware = pkgs.writeShellApplication {
+            name = "regenerate-hardware";
+            runtimeInputs = [
+              pkgs.bash
+              pkgs.coreutils
+              pkgs.gnugrep
+              pkgs.gnused
+              pkgs.nixos-facter
+              pkgs.nixos-install-tools
+              pkgs.python3
+              pkgs.util-linux
+            ];
+            text = ''
+              export OJUNY_GENERATE_HW="${generateHw}/bin/generate-hw"
+              ${builtins.readFile ./scripts/regenerate-hardware.sh}
+            '';
           };
 
           generate-user = pkgs.writeShellApplication {
@@ -76,7 +103,15 @@
           apps = {
             generate-hw = {
               type = "app";
-              program = "${generate-hw}/bin/generate-hw";
+              program = "${generateHw}/bin/generate-hw";
+            };
+            prepare-repo = {
+              type = "app";
+              program = "${prepareRepo}/bin/prepare-repo";
+            };
+            regenerate-hardware = {
+              type = "app";
+              program = "${regenerateHardware}/bin/regenerate-hardware";
             };
             generate-user = {
               type = "app";
@@ -105,7 +140,7 @@
                     pkgs.gnugrep
                     pkgs.systemd
                     pkgs.sudo
-                    generate-hw
+                    generateHw
                     generate-user
                     create-new-system
                   ];

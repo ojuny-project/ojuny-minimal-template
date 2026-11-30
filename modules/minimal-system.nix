@@ -20,6 +20,12 @@
         description = "Path to the installed flake, relative to the primary user's home or absolute.";
       };
 
+      options.ojuny.primaryUser = lib.mkOption {
+        type = lib.types.str;
+        default = "user";
+        description = "Primary user account.";
+      };
+
       config = {
         networking.hostName = "ojuny";
         system.stateVersion = "26.11";
