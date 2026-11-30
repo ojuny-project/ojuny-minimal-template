@@ -44,8 +44,12 @@ read -rp "Description (full name) [Primary account]: " description
 description="${description:-Primary account}"
 read -rp "Extra groups [networkmanager wheel video input]: " groups
 groups="${groups:-networkmanager wheel video input}"
-read -rp "Login shell [zsh]: " shell
-shell="${shell:-zsh}"
+read -rp "Login shell (empty uses the system default): " shell
+if [ -n "$shell" ]; then
+  shell_line="          shell = pkgs.$shell;"
+else
+  shell_line=""
+fi
 
 read -rsp "Password (empty to leave locked): " password
 echo
@@ -120,7 +124,7 @@ fi
           extraGroups = [ $group_list ];
           hashedPassword = "$hashed";
           openssh.authorizedKeys.keys = $keys_block;
-          shell = pkgs.$shell;
+$shell_line
         };
       };
 $hm_block
