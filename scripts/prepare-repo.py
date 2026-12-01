@@ -20,7 +20,11 @@ def user_module(username, fullname, hashed_password, shell, version, home_manage
         " inputs.home-manager.nixosModules.home-manager" if home_manager else ""
     )
     home_option = " homeManager = true;" if home_manager else ""
-    shell_line = "          shell = pkgs.{};".format(shell) if shell else ""
+    shell_line = (
+        "          shell = pkgs.{};".format(shell)
+        if shell and shell != "bash"
+        else ""
+    )
     home_block = (
         """
       home-manager.users = {{
