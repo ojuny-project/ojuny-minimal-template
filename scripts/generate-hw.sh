@@ -2,6 +2,8 @@
 set -euo pipefail
 
 REPO_ROOT="${OJUNY_ROOT:-$PWD}"
+TARGET_ROOT="${OJUNY_TARGET_ROOT:-}"
+EXTRA_BOOT_CONFIG="${OJUNY_EXTRA_BOOT_CONFIG:-}"
 HELPER="$REPO_ROOT/scripts/flake_structure.py"
 OUT="$(python3 "$HELPER" --root "$REPO_ROOT" --non-interactive path --module hardware --fallback modules/00-hardware.nix)"
 
@@ -21,7 +23,17 @@ if [ -e "$OUT" ] && [ "$force" -ne 1 ]; then
   exit 1
 fi
 
-if [ -f /etc/nixos/hardware-configuration.nix ]; then
+if [ -n "$TARGET_ROOT" ] && [ "$TARGET_ROOT" != "/" ]; then
+  echo "generate-hw: generating for the target root $TARGET_ROOT"
+  nixos-generate-config --root "$TARGET_ROOT" >/dev/null
+  hardware_path="$TARGET_ROOT/etc/nixos/hardware-configuration.nix"
+  if [ ! -f "$hardware_path" ]; then
+    echo "generate-hw: nixos-generate-config wrote no $hardware_path" >&2
+    exit 1
+  fi
+  raw="$(cat "$hardware_path")"
+  rm -f "$TARGET_ROOT/etc/nixos/configuration.nix" "$hardware_path"
+elif [ -f /etc/nixos/hardware-configuration.nix ]; then
   echo "generate-hw: reusing /etc/nixos/hardware-configuration.nix"
   raw="$(cat /etc/nixos/hardware-configuration.nix)"
 else
@@ -66,7 +78,7 @@ if [ "$bootloader" = efi ]; then
   fi
 else
   disk="${OJUNY_BOOT_DEVICE:-}"
-  root_source="$(findmnt -no SOURCE / 2>/dev/null || true)"
+  root_source="$(findmnt -no SOURCE "${TARGET_ROOT:-/}" 2>/dev/null || true)"
   if [ -z "$disk" ] && [ -n "$root_source" ]; then
     parent="$(lsblk -no PKNAME "$root_source" 2>/dev/null | head -n1 || true)"
     if [ -n "$parent" ]; then disk="/dev/$parent"; else disk="$root_source"; fi
@@ -123,6 +135,14 @@ boot_luks="$(luks_device_lines)"
 if [ -n "$boot_luks" ]; then
   boot_module="$boot_module
 $boot_luks"
+fi
+
+if [ -n "$EXTRA_BOOT_CONFIG" ] && [ -f "$EXTRA_BOOT_CONFIG" ]; then
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    boot_module="$boot_module
+    $line"
+  done <"$EXTRA_BOOT_CONFIG"
 fi
 
 FACTER="$(python3 "$HELPER" --root "$REPO_ROOT" --non-interactive facter)"
