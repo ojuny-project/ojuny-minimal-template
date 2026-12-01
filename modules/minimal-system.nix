@@ -29,6 +29,8 @@
       config = {
         networking.hostName = "ojuny";
         system.stateVersion = "26.11";
+        system.nixos.distroName = "Ojuny";
+        system.nixos.distroId = "ojuny";
         time.timeZone = "UTC";
         i18n.defaultLocale = "en_US.UTF-8";
         console.keyMap = "us";
