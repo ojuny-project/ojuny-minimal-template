@@ -13,6 +13,8 @@
       imports = [
         (inputs.import-tree ./modules)
         inputs.flake-parts.flakeModules.modules
+        ./tests/inventory-checks.nix
+        ./tests/light-nix/checks.nix
       ];
 
       systems = [ "x86_64-linux" ];
@@ -160,5 +162,7 @@
                 touch $out
               '';
         };
+
+      flake.hydraJobs.x86_64-linux = self.checks.x86_64-linux;
     };
 }
