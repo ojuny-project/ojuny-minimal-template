@@ -9,6 +9,18 @@
 
   outputs =
     inputs@{ self, ... }:
+    let
+      hydraPkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      hydraLib = inputs.nixpkgs.lib;
+      hydraPackageNames = builtins.attrNames (
+        hydraLib.filterAttrs (_: hydraLib.isDerivation) (self.packages.x86_64-linux or { })
+      );
+      hydraConfigNames = builtins.attrNames (
+        hydraLib.filterAttrs (
+          _: config: (config.pkgs.stdenv.hostPlatform.system or null) == "x86_64-linux"
+        ) (self.nixosConfigurations or { })
+      );
+    in
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         (inputs.import-tree ./modules)
@@ -163,6 +175,18 @@
               '';
         };
 
-      flake.hydraJobs.x86_64-linux = self.checks.x86_64-linux;
+      flake.hydraJobs.x86_64-linux = {
+        full = hydraPkgs.linkFarm "ojuny-minimal-template-full" (
+          map (name: {
+            name = "package-${name}";
+            path = self.packages.x86_64-linux.${name};
+          }) hydraPackageNames
+          ++ map (name: {
+            name = "nixos-${name}";
+            path = self.nixosConfigurations.${name}.config.system.build.toplevel;
+          }) hydraConfigNames
+        );
+        checks = self.checks.x86_64-linux;
+      };
     };
 }

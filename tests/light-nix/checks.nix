@@ -201,7 +201,12 @@
 
         # INVENTORY: flake.9.1
         inventory-flake-9-1 = runCheck "flake-9-1" (
-          builtins.attrNames self.hydraJobs.x86_64-linux == builtins.attrNames self.checks.x86_64-linux
+          builtins.attrNames self.hydraJobs.x86_64-linux == [
+            "checks"
+            "full"
+          ]
+          &&
+            builtins.attrNames self.hydraJobs.x86_64-linux.checks == builtins.attrNames self.checks.x86_64-linux
         );
 
         # INVENTORY: flake.9.2
