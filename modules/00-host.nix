@@ -10,8 +10,6 @@ let
 in
 
 {
-  flake.nixosConfigurations = {
-    ojuny = mkHost "x86_64-linux";
-    ojuny-aarch64 = mkHost "aarch64-linux";
-  };
+  flake.nixosConfigurations.ojuny = mkHost "x86_64-linux";
+  flake.nixosConfigurations.ojuny-aarch64 = mkHost "aarch64-linux";
 }
