@@ -9,27 +9,16 @@
 
   outputs =
     inputs@{ self, ... }:
-    let
-      hydraPkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
-      hydraLib = inputs.nixpkgs.lib;
-      hydraPackageNames = builtins.attrNames (
-        hydraLib.filterAttrs (_: hydraLib.isDerivation) (self.packages.x86_64-linux or { })
-      );
-      hydraConfigNames = builtins.attrNames (
-        hydraLib.filterAttrs (
-          _: config: (config.pkgs.stdenv.hostPlatform.system or null) == "x86_64-linux"
-        ) (self.nixosConfigurations or { })
-      );
-    in
     inputs.flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         (inputs.import-tree ./modules)
         inputs.flake-parts.flakeModules.modules
-        ./tests/inventory-checks.nix
-        ./tests/light-nix/checks.nix
       ];
 
-      systems = [ "x86_64-linux" ];
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
 
       perSystem =
         { pkgs, ... }:
@@ -173,30 +162,6 @@
                 python3 ${check-src}/check-template.py --root ${./.} --static
                 touch $out
               '';
-        };
-
-      flake.hydraJobs.x86_64-linux =
-        builtins.listToAttrs (
-          map (name: { name = name; value = self.packages.x86_64-linux.${name}; }) hydraPackageNames
-        )
-        // builtins.listToAttrs (
-          map (name: {
-            name = "system-${name}";
-            value = self.nixosConfigurations.${name}.config.system.build.toplevel;
-          }) hydraConfigNames
-        )
-        // {
-          full = hydraPkgs.linkFarm "ojuny-minimal-template-full" (
-            map (name: {
-              name = "package-${name}";
-              path = self.packages.x86_64-linux.${name};
-            }) hydraPackageNames
-            ++ map (name: {
-              name = "nixos-${name}";
-              path = self.nixosConfigurations.${name}.config.system.build.toplevel;
-            }) hydraConfigNames
-          );
-          checks = self.checks.x86_64-linux;
         };
     };
 }

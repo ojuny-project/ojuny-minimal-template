@@ -1,0 +1,62 @@
+# ojuny-minimal-template CI targets
+
+`ci/build` aggregates every derivation in `packages.<system>` plus every
+matching `nixosConfigurations` toplevel. `ci/checks` runs the product checks
+from the main flake plus the plain-Nix test functions under `tests/`.
+
+Both target flakes expose one job per system: `hydraJobs.<system>.full` for
+`x86_64-linux` and `aarch64-linux`.
+
+## Run locally
+
+Build the aggregate from inside the target directory:
+
+```sh
+cd ci/build
+nix build .#hydraJobs.x86_64-linux.full
+```
+
+```sh
+cd ci/checks
+nix build .#hydraJobs.x86_64-linux.full
+```
+
+Use `aarch64-linux` in place of `x86_64-linux` for the other system. An aarch64
+build needs an aarch64 builder in `nix.buildMachines`; evaluation does not.
+
+## Systems
+
+The main flake defines `systems = [ "x86_64-linux" "aarch64-linux" ]`. It
+produces `nixosConfigurations.ojuny` for `x86_64-linux` and
+`nixosConfigurations.ojuny-aarch64` for `aarch64-linux`
+(`modules/00-host.nix`). Both configurations use the same NixOS modules; no
+module is x86-only.
+
+## Test functions
+
+The files under `tests/` are plain Nix functions, not flake-parts modules. Each
+takes `target`, `pkgs`, `lib` and `system`, and `ci/checks/flake.nix` imports
+them for both systems. The main flake does not import or evaluate them.
+
+## Check the target shape without building
+
+```sh
+nix eval --option allow-import-from-derivation true --option pure-eval true \
+  --option flake-registry "" --no-write-lock-file \
+  "git+file://$PWD?dir=ci/build#hydraJobs" --apply builtins.attrNames
+```
+
+```sh
+nix eval --option allow-import-from-derivation true --option pure-eval true \
+  --option flake-registry "" --no-write-lock-file \
+  "git+file://$PWD?dir=ci/checks#hydraJobs" --apply builtins.attrNames
+```
+
+The result is `[ "aarch64-linux" "x86_64-linux" ]`.
+
+## Lock file
+
+`ci/<target>/flake.lock` is generated once with `nix flake lock` inside the
+target directory. It locks `target` to `path:../..` with no `narHash`, `rev` or
+`lastModified`, so a parent source change stays visible without a lock update.
+Do not run `nix flake update` and do not edit the lock.

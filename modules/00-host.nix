@@ -1,8 +1,17 @@
 { self, inputs, ... }:
 
+let
+  mkHost =
+    system:
+    inputs.nixpkgs.lib.nixosSystem {
+      inherit system;
+      modules = [ self.modules.nixos.host-imports ];
+    };
+in
+
 {
-  flake.nixosConfigurations.ojuny = inputs.nixpkgs.lib.nixosSystem {
-    system = "x86_64-linux";
-    modules = [ self.modules.nixos.host-imports ];
+  flake.nixosConfigurations = {
+    ojuny = mkHost "x86_64-linux";
+    ojuny-aarch64 = mkHost "aarch64-linux";
   };
 }
