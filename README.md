@@ -10,12 +10,26 @@ desktops, settings GUIs, applications and patches to the fork.
 nix run .#setup
 ```
 
-The setup app clones your fork, generates the hardware, user and host modules,
-and offers a rebuild. The generated files are:
+The setup app asks for the git URL of your fork and lists the branches in it, so
+a branch you created in the fork can be picked from the list. Accept the default
+to use the repository default branch, type one of the listed names, or type any
+other branch name. It then asks for a clone location, checks the branch name and
+clones that branch when you gave one. Afterwards it generates the hardware, user
+and host modules and offers a rebuild. The generated files are:
 
 - `modules/00-hardware.nix`
 - `modules/00-host.nix`
 - `modules/00-user.nix`
+
+If the fork cannot be reached the branch list is empty; the prompt still accepts
+a branch name. To skip the branch prompt, pass `--branch`/`-b` or set
+`OJUNY_BRANCH`:
+
+```console
+nix run .#setup -- --branch NAME
+nix run .#setup -- -b NAME
+OJUNY_BRANCH=NAME nix run .#setup
+```
 
 To check a fork before installing it:
 
